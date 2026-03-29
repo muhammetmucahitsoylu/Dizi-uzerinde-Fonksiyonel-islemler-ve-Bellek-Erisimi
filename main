@@ -1,0 +1,64 @@
+.global _start
+.section .data
+    sayilar:      .word 12, 7, -4, 9, 22, -11, 3, 8, -6, 15, 2, 5
+    tek_toplam:   .word 0
+    cift_carpim:  .word 1
+    maksimum:     .word 0
+    minimum:      .word 0
+
+.section .text
+_start:
+    LDR R0, =sayilar   @ Dizi başlangıç adresi
+    MOV R1, #12        @ Eleman sayısı
+    MOV R2, #0         @ tek_toplam (R2)
+    MOV R3, #1         @ cift_carpim (R3)
+    MOV R7, #0         @ Negatif çift sayı sayacı
+    
+    LDR R4, [R0]       @ Maksimum başlangıç (ilk eleman)
+    MOV R5, R4         @ Minimum başlangıç (ilk eleman)
+    ADD R0, R0, #4     @ Adresi sonraki elemana çek
+
+dongu:
+    LDR R6, [R0], #4   @ Post-indexed: Veriyi yükle ve adresi 4 byte ilerlet
+    TST R6, #1         @ Tek mi çift mi?
+    BEQ cift_islem     @ Çift ise dallan
+
+    @ Tek ise toplama yap
+    ADD R2, R2, R6
+    B max_min          @ Çarpma kısmını atla
+
+cift_islem:
+    CMP R6, #0         
+    RSBLT R6, R6, #0   @ Negatifse mutlak değerini al
+    ADDLT R7, R7, #1   @ Negatif sayacı artır
+    
+    MOV R8, R3         
+    MUL R3, R6, R8     @ R3 = R6 * R8
+
+max_min:
+    CMP R6, R4         @ Maksimum kontrolü
+    MOVGT R4, R6       @ Büyükse güncelle
+    
+    LDR R9, [R0, #-4]  @ Orijinal işaretli değeri geri çek (R9)
+    CMP R9, R5         @ Minimum kontrolü
+    MOVLT R5, R9       
+
+    SUBS R1, R1, #1    @ Döngü sayacını azalt
+    BNE dongu
+
+    @ İşareti ayarla (Negatif sayı adedi tekse sonuç negatif olur)
+    TST R7, #1
+    RSBNE R3, R3, #0
+
+    @ Sonuçları belleğe kaydet
+    LDR R0, =tek_toplam
+    STR R2, [R0]
+    LDR R0, =cift_carpim
+    STR R3, [R0]
+    LDR R0, =maksimum
+    STR R4, [R0]
+    LDR R0, =minimum
+    STR R5, [R0]
+
+son:
+    B son
